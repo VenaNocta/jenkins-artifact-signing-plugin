@@ -32,9 +32,8 @@ public interface SignerConfig
 
 	@Override
 	public default NamedSignerConfigRef toNamedRef() {
-		final NamedSignerConfigRef ref = new NamedSignerConfigRef();
+		final NamedSignerConfigRef ref = new NamedSignerConfigRef(getUuid());
 		ref.setReadonly(true);
-		ref.setUuidValue(getUuid());
 		ref.setName(getName());
 		return ref;
 	}

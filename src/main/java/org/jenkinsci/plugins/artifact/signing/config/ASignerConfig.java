@@ -42,7 +42,7 @@ public abstract class ASignerConfig implements SignerConfig {
 	}
 
 	protected ASignerConfig(final UUID uuid, final String name, final String description) {
-		this.uuid = IdentifierUtils.fixNull(uuid);
+		this.uuid = IdentifierUtils.nonNullOrRandom(uuid);
 		this.name = Util.fixEmptyAndTrim(name);
 		this.description = Util.fixEmptyAndTrim(description);
 	}

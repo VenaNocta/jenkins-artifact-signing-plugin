@@ -148,19 +148,19 @@ public class ArtifactSignerFolderProperty extends AbstractFolderProperty<Abstrac
 	public static class FolderSignerNameResolver implements SignerNameResolver {
 
 		@Override
-		public Optional<UUID> resolveName(final Item item, @Nullable final String name) {
+		public Value resolveName(final Item item, @Nullable final String name) {
 			if (item instanceof AbstractFolder) {
 				final AbstractFolder<?> folder = (AbstractFolder<?>) item;
 				final ArtifactSignerFolderProperty cnf = folder.getProperties()
 						.get(ArtifactSignerFolderProperty.class);
 				if (cnf == null)
-					return null;
+					return Value.unresolved();
 
 				if (name == null) {
 					final UUID uuid = cnf.getDefaultSignerId();
-					if (cnf.getInheritSigners())
-						return uuid == null ? /* inherited = */ null : Optional.of(uuid);
-					return Optional.ofNullable(uuid);
+					if (cnf.getInheritSigners() && uuid == null)
+						return /* inherited = */ Value.unresolved();
+					return Value.resolved(uuid);
 				}
 				final Optional<UUID> selected = cnf.getNameMappings()
 						.stream()
@@ -169,10 +169,10 @@ public class ArtifactSignerFolderProperty extends AbstractFolderProperty<Abstrac
 						.map(RefUUID::getUuid)
 						.findFirst();
 				if (selected.isEmpty() && cnf.getInheritSigners())
-					return /* inherited = */ null;
-				return selected;
+					return /* inherited = */ Value.unresolved();
+				return Value.resolvedOf(selected);
 			}
-			return null;
+			return Value.unresolved();
 		}
 
 		@Override

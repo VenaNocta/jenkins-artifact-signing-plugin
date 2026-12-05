@@ -26,6 +26,7 @@ import org.jenkinsci.plugins.workflow.steps.StepContext;
 
 import hudson.FilePath;
 import hudson.model.AbstractBuild;
+import hudson.model.Computer;
 import hudson.model.Label;
 import hudson.model.Node;
 import hudson.model.Run;
@@ -87,12 +88,13 @@ public abstract class ASigningEngine implements SigningEngine {
 		}
 		if (ws != null) {
 			ws = ws.withSuffix(getFilePathSuffix() + getSecureWorkspaceSuffix());
-			try (WorkspaceList.Lease lease = node.toComputer()
-					.getWorkspaceList()
-					.acquire(ws)) {
-				return lease.path;
+			final Computer computer = node.toComputer();
+			if (computer != null) {
+				try (WorkspaceList.Lease lease = computer.getWorkspaceList()
+						.acquire(ws)) {
+					return lease.path;
+				}
 			}
-
 		}
 		// as fallback use an equivalent as for the standard archive
 		if (node != null)

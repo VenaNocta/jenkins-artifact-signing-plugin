@@ -15,12 +15,15 @@
  */
 package org.jenkinsci.plugins.artifact.signing.config;
 
+import java.util.UUID;
+
 import org.jenkinsci.plugins.identifieddata.api.IdentifierUtils;
 import org.jenkinsci.plugins.identifieddata.api.RefUUID;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
 import org.kohsuke.stapler.QueryParameter;
 
+import edu.umd.cs.findbugs.annotations.Nullable;
 import hudson.Extension;
 import hudson.model.Item;
 import hudson.util.ListBoxModel;
@@ -29,9 +32,13 @@ public class SignerConfigRef extends RefUUID {
 
 	private static final long serialVersionUID = 1L;
 
+	public SignerConfigRef(@Nullable final UUID uuidValue) {
+		super(uuidValue);
+	}
+
 	@DataBoundConstructor
-	public SignerConfigRef() {
-		super();
+	public SignerConfigRef(@Nullable final String uuid) {
+		super(uuid);
 	}
 
 	@Extension

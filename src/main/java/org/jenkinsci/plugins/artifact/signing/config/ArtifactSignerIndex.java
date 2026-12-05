@@ -28,8 +28,8 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.jenkinsci.Symbol;
-import org.jenkinsci.plugins.artifact.lifecycle.config.AGlobalNameResolver;
 import org.jenkinsci.plugins.artifact.lifecycle.ui.GlobalArtifactLifecycleConfigLink.ArtifactLifecycleCategory;
+import org.jenkinsci.plugins.identifieddata.api.AGlobalNameResolver;
 import org.jenkinsci.plugins.identifieddata.api.IdentifiedByUUID;
 import org.jenkinsci.plugins.identifieddata.api.IdentifierUtils;
 import org.jenkinsci.plugins.identifieddata.api.NameResolver;
@@ -171,16 +171,11 @@ public class ArtifactSignerIndex extends GlobalConfiguration {
 	@Override
 	@Restricted(NoExternalUse.class)
 	public boolean configure(final StaplerRequest2 req, final JSONObject json) throws FormException {
-		// I wish I could telly you why the stapler doesn't work for the String values!
-		setDefaultSignerId(json.optString("defaultSignerId", null));
-		final JSONObject advancedObj = json.optJSONObject("advanced");
-		if (advancedObj != null) {
-			setSecureLabelExpression(advancedObj.optString("secureLabelExpression", null));
-			setSecureWorkspaceSuffix(advancedObj.optString("secureWorkspaceSuffix", null));
-		}
 		// parse custom data
 		setSignersMap(IdentifierUtils.bindIdentifiedEntries(req, json, SignerConfig.class, this::containsSignerId,
 				"signers", IdentifiedByUUID.JSON_ID_FIELD_NAME, null));
+		json.remove("signers");
+		req.bindJSON(this, json);
 		save();
 		return true;
 	}

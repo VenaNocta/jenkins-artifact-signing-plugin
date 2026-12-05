@@ -21,9 +21,8 @@
 		<f:select field="defaultSignerId" default=""
 			style="font-family: monospace;" />
 	</f:entry>
-	<!-- top of the page = optional section; to avoid long scrolling -->
-	<f:optionalBlock name="advanced"
-		title="${advancedSectionTitle}">
+	<!-- top of the page = advanced section; to avoid long scrolling -->
+	<f:advanced title="${advancedSectionTitle}">
 		<f:entry title="${secureLabelExpressionTitle}"
 			field="secureLabelExpression">
 			<f:textbox />
@@ -32,7 +31,7 @@
 			field="secureWorkspaceSuffix">
 			<f:textbox />
 		</f:entry>
-	</f:optionalBlock>
+	</f:advanced>
 	<!-- bottom of the page = signer configurations -->
 	<f:entry title="${signersTitle}">
 		<f:repeatableHeteroProperty field="signers"

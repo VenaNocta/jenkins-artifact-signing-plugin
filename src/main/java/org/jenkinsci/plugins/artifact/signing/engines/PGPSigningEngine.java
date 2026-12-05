@@ -41,6 +41,7 @@ import org.jenkinsci.plugins.workflow.steps.StepContext;
 import com.cloudbees.plugins.credentials.CredentialsProvider;
 import com.cloudbees.plugins.credentials.domains.DomainRequirement;
 
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import hudson.EnvVars;
 import hudson.FilePath;
 import hudson.Launcher;
@@ -50,7 +51,7 @@ import hudson.model.TaskListener;
 import hudson.remoting.VirtualChannel;
 import hudson.tasks.Fingerprinter;
 import io.jenkins.plugins.httpclient.RobustHTTPClient;
-import jenkins.MasterToSlaveFileCallable;
+import jenkins.agents.ControllerToAgentFileCallable;
 import jenkins.model.ArtifactManager;
 import jenkins.util.BuildListenerAdapter;
 import jenkins.util.VirtualFile;
@@ -138,7 +139,8 @@ public class PGPSigningEngine extends ASigningEngine {
 				final String path = fullPath(archiveFileRoot, archivedArtifactFile, prefix, suffix);
 				signatures.put(path, path);
 				final FilePath artifactSignature = ws.child(path);
-				artifactSignature.act(new PGPFileSigner(secureNode, listener, builder.build(), archivedArtifactFile));
+				artifactSignature.act(new PGPFileSigner(secureNode.getDisplayName(), listener, builder.build(),
+						archivedArtifactFile));
 			}
 		}
 		listener.getLogger()
@@ -156,31 +158,41 @@ public class PGPSigningEngine extends ASigningEngine {
 		return true;
 	}
 
-	public static class PGPFileSigner extends MasterToSlaveFileCallable<Boolean> {
+	public static class PGPFileSigner implements ControllerToAgentFileCallable<Boolean> {
 
 		private static final long serialVersionUID = 1L;
 
-		protected final Node secureNode;
+		protected final String secureNodeName;
 		protected final TaskListener listener;
+		@SuppressFBWarnings(value = { "SE_BAD_FIELD" },
+				justification = "As long as this class is only Serialized over the remoting Channel it should be fine!")
 		protected final PGPSignatureGenerator signatureGenerator;
 		protected final VirtualFile source;
 
-		public PGPFileSigner(final Node secureNode, final TaskListener listener,
+		public PGPFileSigner(final String secureNodeName, final TaskListener listener,
 				final PGPSignatureGenerator signatureGenerator, final VirtualFile source) {
-			this.secureNode = secureNode;
+			this.secureNodeName = secureNodeName;
 			this.listener = listener;
 			this.signatureGenerator = signatureGenerator;
 			this.source = source;
 		}
 
+		@SuppressFBWarnings(value = { "RV_RETURN_VALUE_IGNORED_BAD_PRACTICE" },
+				justification = "Frankly, we just try to ensure the parent folders are created with file.getParentFile().mkdirs(),"
+						+ "should it truely fail it will throw an Exception anyways.")
 		@Override
 		public Boolean invoke(final File file, final VirtualChannel channel) throws IOException, InterruptedException {
 			final RobustHTTPClient httpClient = new RobustHTTPClient();
 			final URL url = this.source.toExternalURL();
 			final AtomicBoolean result = new AtomicBoolean(false);
 
-			file.getParentFile()
-					.mkdirs();
+			try {
+				final File parent = file.getParentFile();
+				if (!parent.exists())
+					parent.mkdirs();
+			} catch (SecurityException e) {
+				throw new IOException(e);
+			}
 
 			try (final OutputStream output = ArmoredOutputStream.builder()
 					.clearHeaders()
@@ -192,7 +204,7 @@ public class PGPSigningEngine extends ASigningEngine {
 				} else {
 					httpClient.connect("download",
 							Messages.ASigningEngine_ArtifactDownload(RobustHTTPClient.sanitize(url),
-									this.secureNode.getDisplayName()),
+									this.secureNodeName),
 							client -> client.execute(new HttpGet(url.toString())), response -> {
 								try (InputStream is = response.getEntity()
 										.getContent()) {
@@ -204,7 +216,7 @@ public class PGPSigningEngine extends ASigningEngine {
 			return result.get();
 		}
 
-		protected boolean signArtifact(InputStream inputStream, OutputStream outputStream) throws IOException {
+		protected boolean signArtifact(InputStream inputStream, final OutputStream outputStream) throws IOException {
 			inputStream = new BufferedInputStream(inputStream);
 
 			final byte[] buffer = new byte[4096];
