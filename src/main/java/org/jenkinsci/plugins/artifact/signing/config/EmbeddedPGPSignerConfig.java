@@ -18,6 +18,7 @@ package org.jenkinsci.plugins.artifact.signing.config;
 import java.util.UUID;
 
 import org.apache.commons.lang.StringUtils;
+import org.jenkinsci.Symbol;
 import org.jenkinsci.plugins.artifact.signing.engines.PGPSigningEngine;
 import org.jenkinsci.plugins.artifact.signing.engines.SigningEngine;
 import org.jenkinsci.plugins.pgpcredentials.PGPRequirementBuilder;
@@ -94,6 +95,7 @@ public class EmbeddedPGPSignerConfig extends ASignerConfig {
 	}
 
 	@OptionalExtension(requirePlugins = { "pgp-credentials" })
+	@Symbol("embeddedPGP")
 	public static class Descriptor extends SignerConfigDescriptor {
 
 		@Override
