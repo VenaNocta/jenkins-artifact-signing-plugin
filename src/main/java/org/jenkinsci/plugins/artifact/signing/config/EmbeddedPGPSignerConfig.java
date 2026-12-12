@@ -15,6 +15,7 @@
  */
 package org.jenkinsci.plugins.artifact.signing.config;
 
+import java.io.IOException;
 import java.util.UUID;
 
 import org.apache.commons.lang.StringUtils;
@@ -95,7 +96,7 @@ public class EmbeddedPGPSignerConfig extends ASignerConfig {
 	}
 
 	@OptionalExtension(requirePlugins = { "pgp-credentials" })
-	@Symbol("embeddedPGP")
+	@Symbol("pgpEmbedded")
 	public static class Descriptor extends SignerConfigDescriptor {
 
 		@Override
@@ -120,11 +121,15 @@ public class EmbeddedPGPSignerConfig extends ASignerConfig {
 		public FormValidation doCheckCredentialId(@AncestorInPath final Item item, @QueryParameter String value) {
 			if ((value = StringUtils.trimToNull(value)) == null)
 				return FormValidation.error("PGP-Private Key is required");
-
-			if (EmbeddedPGPSignerConfig.getCredentialsById(item, value) == null)
+			final PGPPrivateKeyCredentials credentials = EmbeddedPGPSignerConfig.getCredentialsById(item, value);
+			if (credentials == null)
 				return FormValidation.error("Defined PGP-Private Key is unavailable!");
-
-			return FormValidation.ok();
+			try {
+				if (credentials.isSigningKey())
+					return FormValidation.ok();
+			} catch (IOException | InterruptedException ignore) {
+			}
+			return FormValidation.error("Defined PGP-Private Key is not eligible for signing!");
 		}
 	}
 }
